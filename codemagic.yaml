@@ -1,0 +1,74 @@
+# Codemagic workflow: build iOS app (Capacitor) from your repo.
+# Docs: https://docs.codemagic.io/yaml-quick-start/building-an-ionic-app/
+#
+# Setup:
+# 1. Push this repo to GitHub/GitLab/Bitbucket and connect it in Codemagic.
+# 2. For App Store / TestFlight: add "App Store Connect" in Codemagic (Code signing identities)
+#    and set APP_STORE_APP_ID below + uncomment the app_store_connect / ios_signing blocks.
+# 3. For local/testing build only: you can use Codemagic's default iOS signing (development).
+# 4. Trigger: push to branch below, or start build manually in Codemagic dashboard.
+
+workflows:
+  ios-capacitor:
+    name: iOS Capacitor Build
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        XCODE_WORKSPACE: "App.xcworkspace"
+        XCODE_SCHEME: "App"
+        # APP_STORE_APP_ID: "123456789"  # From App Store Connect > App > General > App Information
+      node: v20
+      xcode: latest
+      cocoapods: default
+      # Optional: enable for App Store / TestFlight. Add integration in Codemagic UI first.
+      # ios_signing:
+      #   distribution_type: app_store   # or development / ad_hoc
+      #   bundle_identifier: "dev.lovable.app"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+        - pattern: master
+          include: true
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Install CocoaPods (iOS)
+        script: cd ios/App && pod install
+      - name: Build web app
+        script: npm run build
+      - name: Sync web assets to iOS project
+        script: npx cap sync ios
+      # Optional: only if you use App Store Connect and set APP_STORE_APP_ID
+      # - name: Set up code signing
+      #   script: xcode-project use-profiles
+      # - name: Increment build number
+      #   script: |
+      #     cd $CM_BUILD_DIR/ios/App
+      #     LATEST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APP_ID")
+      #     agvtool new-version -all $(($LATEST + 1))
+      - name: Build IPA
+        script: |
+          cd $CM_BUILD_DIR/ios/App
+          xcode-project build-ipa \
+            --workspace "$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - ios/App/build/ios/ipa/*.ipa
+    publishing:
+      # Optional: notify by email
+      # email:
+      #   recipients:
+      #     - you@example.com
+      #   notify:
+      #     success: true
+      #     failure: true
+      # Optional: submit to TestFlight (requires App Store Connect integration)
+      # app_store_connect:
+      #   auth: integration
+      #   submit_to_testflight: true
+      #   beta_groups:
+      #     - "Internal Testers"

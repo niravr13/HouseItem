@@ -1,0 +1,10 @@
+{
+  "name": "Lovable App",
+  "short_name": "Lovable App",
+  "description": "Lovable Generated Project",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "orientation": "portrait-primary"
+}
